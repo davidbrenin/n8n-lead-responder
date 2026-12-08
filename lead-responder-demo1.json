@@ -1,0 +1,157 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "n8nUserAuth",
+        "formTitle": "Test Form",
+        "formDescription": "Form is active",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Name"
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email"
+            },
+            {
+              "fieldLabel": "Message",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        0
+      ],
+      "id": "dda3ba5d-3882-467a-b2e7-3a363af5af9c",
+      "name": "On form submission",
+      "webhookId": "3b3b7c4f-8da5-4f4b-ba4b-87e1362b7966"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:11434/api/generate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"qwen2.5:1.5b\",\n  \"prompt\": \"You are a professional plumber's assistant. Read the customer message. Draft a short, reassuring reply confirming we can come Thursday and asking if the leak is currently active. Do not ask to bring tools. Keep it under 3 sentences. Customer message: {{ $json.Message }}\",\n  \"stream\": false\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "6be28962-bc03-4aa1-bddd-bc51eb1c9078",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "30209438-547b-4025-a3b6-1f99adb8fa09",
+              "name": "Customer Name",
+              "value": "={{ $('On form submission').item.json.Name }}",
+              "type": "string"
+            },
+            {
+              "id": "3e77bcd1-4450-4580-afb8-983c5e57d8e7",
+              "name": "Customer Email",
+              "value": "={{ $('On form submission').item.json.Email }}",
+              "type": "string"
+            },
+            {
+              "id": "b6b5ee01-84c6-42b8-a2a6-18f5c1b67fd8",
+              "name": "Original Message",
+              "value": "={{ $('On form submission').item.json.Message }}",
+              "type": "string"
+            },
+            {
+              "id": "8bff937b-51f8-4c7b-b722-da629f0cebf7",
+              "name": "AI Response",
+              "value": "={{ $json.response }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "85c01fe2-6184-4011-8430-8abb63307dbb",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "8ceb1762-7937-4db3-a824-2881414dbe52",
+      "name": "Convert to File"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "a9422ab1-0a16-4376-93ac-991abed40c1e",
+  "meta": {
+    "instanceId": "2b3a08252ed857050e45c37066def7835cbe15648a765d86189e74ea9381034d"
+  },
+  "nodeGroups": [],
+  "id": "0RkbWnbDImTSdQmc",
+  "tags": []
+}
