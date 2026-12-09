@@ -1,0 +1,465 @@
+{
+  "name": "Demo 4: Real-World Integration",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "n8nUserAuth",
+        "formTitle": "Test Form",
+        "formDescription": "Form is active",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Name"
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email"
+            },
+            {
+              "fieldLabel": "Message",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        16
+      ],
+      "id": "0df63c6d-dc39-4424-b4de-0e3038aae269",
+      "name": "On form submission",
+      "webhookId": "a6a8c704-8fd8-4245-8df6-5df823d22d79"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:11434/api/generate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"qwen2.5:1.5b\",\n  \"format\": \"json\",\n  \"prompt\": \"You are an automated dispatcher for a plumbing company. You ONLY handle plumbing-related inquiries.\\nRead the customer message and output a JSON object with exactly two keys: 'category' and 'draft'.\\nCategories:\\n- 'Emergency' (burst pipe, flooding, no water)\\n- 'Normal' (leaks, maintenance, appointments)\\n- 'Spam' (sales, off-topic, personal messages, gibberish, anything not related to plumbing).\\n\\nDraft Rules:\\n- A reply under 3 sentences. If Emergency, use an urgent tone for your response and also ask them to shut off the main valve if they can.\\n- If Normal, draft a friendly reply asking for their availability.\\n- If Spam, leave the draft completely empty (''). Do NOT engage with them.\\n\\nCustomer Message: {{ $json.Message }}\",\n  \"stream\": false\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        16
+      ],
+      "id": "427d9600-52ad-4e05-870e-9b64700bdbaf",
+      "name": "HTTP Request",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Take the AI's text response and parse it into a real JSON object\nconst aiResponse = $input.first().json.response;\nconst parsed = JSON.parse(aiResponse);\nreturn [{ json: parsed }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "7d8b7773-6e7a-4e90-9202-86a181eb8125",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "Emergency",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "1e55098d-9410-4807-8c3e-980539c3e24a"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "a18e0197-f922-494f-91a7-760176a950db",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "Normal",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "20e2044e-6155-48f8-900f-5cf6d877a9e4",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "Spam",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        848,
+        -32
+      ],
+      "id": "44cb7b98-ff12-4570-b23d-5deb07687a1c",
+      "name": "Switch"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1168,
+        272
+      ],
+      "id": "84eb55c5-61e8-46a3-9b68-cf70c945448d",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        240
+      ],
+      "id": "f768d890-7d11-4594-b910-a59918baabeb",
+      "name": "Convert to File2"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        224
+      ],
+      "id": "bc668618-1907-476d-886a-8c588d4db415",
+      "name": "Master Audit Log"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5f60a29a-26b5-472f-b573-fa596b2157bb",
+              "name": "Customer Name",
+              "value": "={{ $('On form submission').item.json.Name }}",
+              "type": "string"
+            },
+            {
+              "id": "9e5a91a3-d3a0-4d49-b9ba-c98f996060fb",
+              "name": "Message",
+              "value": "={{ $('On form submission').item.json.Message }}",
+              "type": "string"
+            },
+            {
+              "id": "a4b696f2-91f0-45a7-82c6-35c76d71eea2",
+              "name": "AI Draft",
+              "value": "ERROR: AI failed. Please reply manually.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        608,
+        224
+      ],
+      "id": "eff0993c-2e56-48c5-a08d-91bcd4ac2b4d",
+      "name": "Error Found"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "acf77e36-b638-485c-b8d7-46e26c42f102",
+              "name": "Customer Name",
+              "value": "={{ $('On form submission').item.json.Name }}",
+              "type": "string"
+            },
+            {
+              "id": "a27cfe8b-f2eb-42eb-bd03-66a93f3a9a53",
+              "name": "Message",
+              "value": "={{ $('On form submission').item.json.Message }}",
+              "type": "string"
+            },
+            {
+              "id": "8378d49d-250d-4a4e-821f-4f09399a19d4",
+              "name": "AI Draft",
+              "value": "={{ $json.draft }}",
+              "type": "string"
+            },
+            {
+              "id": "6b0022a8-1774-4e74-9695-739439a0c825",
+              "name": "Urgency",
+              "value": "EMERGENCY",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1088,
+        -80
+      ],
+      "id": "733c7d56-7f61-4c46-96b5-69b1fa4d50fe",
+      "name": "Emergency"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "acf77e36-b638-485c-b8d7-46e26c42f102",
+              "name": "Customer Name",
+              "value": "={{ $('On form submission').item.json.Name }}",
+              "type": "string"
+            },
+            {
+              "id": "a27cfe8b-f2eb-42eb-bd03-66a93f3a9a53",
+              "name": "Message",
+              "value": "={{ $('On form submission').item.json.Message }}",
+              "type": "string"
+            },
+            {
+              "id": "8378d49d-250d-4a4e-821f-4f09399a19d4",
+              "name": "AI Draft",
+              "value": "={{ $json.draft }}",
+              "type": "string"
+            },
+            {
+              "id": "6b0022a8-1774-4e74-9695-739439a0c825",
+              "name": "Urgency",
+              "value": "NORMAL",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1120,
+        64
+      ],
+      "id": "4ae48e94-0363-42b3-b7cb-e9df982c9cc8",
+      "name": "Normal"
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=✅ **NEW NORMAL LEAD**\n**Customer:** {{ $json[\"Customer Name\"] }}\n**Message:** {{ $json[\"Message\"] }}\n**AI Draft Reply:** {{ $json[\"AI Draft\"] }}",
+        "options": {},
+        "embeds": {
+          "values": []
+        }
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        1328,
+        128
+      ],
+      "id": "684cd883-1450-4782-8983-d1b5ce595a39",
+      "name": "Discord",
+      "webhookId": "240762ff-fa8a-4967-82b2-147b9e952f42"
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=🚨 **EMERGENCY PLUMBING LEAD!**\n**Customer:** {{ $json[\"Customer Name\"] }}\n**Message:** {{ $json[\"Message\"] }}\n**AI Draft Reply:** {{ $json[\"AI Draft\"] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        1312,
+        -80
+      ],
+      "id": "baeef5d9-c5c1-474a-9a3b-940c4d5d6153",
+      "name": "Discord1",
+      "webhookId": "48459b30-13f7-417d-bca7-be8f2b6e47f5"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Master Audit Log",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Emergency",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Master Audit Log": {
+      "main": [
+        []
+      ]
+    },
+    "Error Found": {
+      "main": [
+        [
+          {
+            "node": "Convert to File2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Emergency": {
+      "main": [
+        [
+          {
+            "node": "Discord1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normal": {
+      "main": [
+        [
+          {
+            "node": "Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "a84e3480-a8a3-43a2-b300-8719f93763ce",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2b3a08252ed857050e45c37066def7835cbe15648a765d86189e74ea9381034d"
+  },
+  "nodeGroups": [],
+  "id": "iK3fsXYZD2CoXz7O",
+  "tags": []
+}
