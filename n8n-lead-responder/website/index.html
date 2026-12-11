@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dave's Plumbing</title>
+    <style>
+        body { font-family: sans-serif; max-width: 500px; margin: 40px auto; padding: 20px; }
+        input, textarea { width: 100%; padding: 10px; margin-bottom: 10px; }
+        button { background-color: #007bff; color: white; padding: 10px 20px; border: none; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h2>Contact Dave's Plumbing</h2>
+    <p>Emergency? Fill out the form below and we'll get right back to you.</p>
+    
+    <form id="contactForm">
+        <input type="text" id="name" placeholder="Your Name" required>
+        <input type="email" id="email" placeholder="Your Email" required>
+        <textarea id="message" placeholder="How can we help?" rows="4" required></textarea>
+        <button type="submit">Send Inquiry</button>
+    </form>
+    <p id="status"></p>
+
+    <script>
+        document.getElementById('contactForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const status = document.getElementById('status');
+            status.innerText = 'Sending...';
+
+            const webhookUrl = 'http://localhost:5678/webhook/62af4900-791c-4c8a-ba1c-5e8c13727ddf'; 
+
+            const data = {
+                Name: document.getElementById('name').value,
+                Email: document.getElementById('email').value,
+                Message: document.getElementById('message').value
+            };
+
+            try {
+                await fetch(webhookUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                status.innerText = 'Message sent successfully!';
+                document.getElementById('contactForm').reset();
+            } catch (error) {
+                status.innerText = 'Error sending message.';
+            }
+        });
+    </script>
+</body>
+</html>
