@@ -7,6 +7,7 @@
         input, textarea { width: 100%; padding: 10px; margin-bottom: 10px; box-sizing: border-box; }
         button { background-color: #007bff; color: white; padding: 10px 20px; border: none; cursor: pointer; }
         button:hover { background-color: #0056b3; }
+        button:disabled { background-color: #cccccc; cursor: not-allowed; }
     </style>
 </head>
 <body>
@@ -24,8 +25,14 @@
     <script>
         document.getElementById('contactForm').addEventListener('submit', async function(e) {
             e.preventDefault();
+            
             const status = document.getElementById('status');
-            status.innerText = 'Sending...';
+            const submitBtn = this.querySelector('button[type="submit"]');
+            
+            // 1. Lock the button so they can't double-click
+            submitBtn.disabled = true;
+            submitBtn.innerText = 'Sending...';
+            status.innerText = '';
 
             const webhookUrl = 'https://providers-humanities-consolidated-goals.trycloudflare.com/webhook/82a1e68d-d311-4348-ac1d-bd114cac3499'; 
 
@@ -52,6 +59,10 @@
             } catch (error) {
                 console.error(error);
                 status.innerText = 'Error sending message. Please call us instead.';
+            } finally {
+                // 2. Unlock the button after the request finishes (whether it failed or succeeded)
+                submitBtn.disabled = false;
+                submitBtn.innerText = 'Send Inquiry';
             }
         });
     </script>
